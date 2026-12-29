@@ -9,6 +9,7 @@ import { bt } from "./badgeStrings.js";
 import {
   COUNTRIES, COUNTRY_MAP, CONTINENTS, CONT_TOTALS, TOTAL_COUNTRIES,
   flagUrl, tripKm, resolveStopCoords, computeTripKm, searchCities,
+  countryLabel,
 } from "./data.js";
 
 const Plot = lazy(() => import("./PlotlyGeoPlot.js"));
@@ -473,7 +474,7 @@ export default function TravelLog({ session }) {
                       <label style={{ fontSize: 10, color: isFirst || isLast ? brass : textDim, fontFamily: "'IBM Plex Mono',monospace" }}>{label}</label>
                       <select value={s.country} onChange={e => updateStop(i, "country", e.target.value)}
                         style={{ width: "100%", marginTop: 4, background: ink, border: `1px solid ${inkLine}`, color: paper, borderRadius: 10, padding: 8 }}>
-                        {COUNTRIES.map(c => <option key={c.name} value={c.name}>{c.name}</option>)}
+                        {[...COUNTRIES].sort((a, b) => countryLabel(a.name, locale).localeCompare(countryLabel(b.name, locale), locale)).map(c => <option key={c.name} value={c.name}>{countryLabel(c.name, locale)}</option>)}
                       </select>
                     </div>
                     <div style={{ position: "relative" }}>
@@ -720,14 +721,14 @@ export default function TravelLog({ session }) {
                     type: "choropleth", locationmode: "ISO-3",
                     locations: COUNTRIES.map(c => c.iso3),
                     z: COUNTRIES.map(c => (stats.countries.has(c.name) ? 1 : 0)),
-                    text: COUNTRIES.map(c => c.name),
+                    text: COUNTRIES.map(c => countryLabel(c.name, locale)),
                     hoverinfo: "text", showscale: false,
                     colorscale: [[0, inkLine], [1, "#8a5c14"]],
                     marker: { line: { color: ink, width: 0.5 } },
                   }, {
                     type: "scattergeo", mode: "markers",
                     lat: cityPoints.map(p => p.lat), lon: cityPoints.map(p => p.lon),
-                    text: cityPoints.map(p => `${p.city}, ${p.country}`), hoverinfo: "text",
+                    text: cityPoints.map(p => `${p.city}, ${countryLabel(p.country, locale)}`), hoverinfo: "text",
                     marker: { symbol: "circle", size: isMobile ? 4 : 7, color: "#e5484d", line: { color: ink, width: isMobile ? 0.5 : 1 } },
                   }]}
                   layout={{
@@ -810,7 +811,7 @@ export default function TravelLog({ session }) {
                     {sorted.map(x => {
                       const visited = stats.countries.has(x.name);
                       return (
-                        <div key={x.name} title={x.name} className="flag-chip"
+                        <div key={x.name} title={countryLabel(x.name, locale)} className="flag-chip"
                           style={{ background: ink, borderRadius: 8, padding: "5px 5px 4px", display: "flex", flexDirection: "column", alignItems: "center", gap: 3, width: 52, cursor: "default", transition: "transform 0.15s ease" }}>
                           <img src={flagUrl(x.iso)} alt={x.name} loading="lazy"
                             style={{ width: 30, height: 20, objectFit: "cover", borderRadius: 3, filter: visited ? "none" : "grayscale(1)", opacity: visited ? 1 : 0.35 }} />
@@ -895,7 +896,7 @@ export default function TravelLog({ session }) {
                                     {trip.stops.map((s, i) => (
                                       <span key={i} style={{ display: "flex", alignItems: "center", gap: 6 }}>
                                         {i > 0 && <span style={{ color: brass }}>{trip.round_trip ? "↔" : "→"}</span>}
-                                        <span>{s.city}{i > 0 && `, ${s.country}`}</span>
+                                        <span>{s.city}{i > 0 && `, ${countryLabel(s.country, locale)}`}</span>
                                       </span>
                                     ))}
                                   </div>

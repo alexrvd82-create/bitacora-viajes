@@ -11,10 +11,14 @@
   "dependencies": {
     "@supabase/supabase-js": "^2.45.0",
     "lucide-react": "^0.383.0",
+    "mediabunny": "1.66.8",
     "plotly.js": "^2.32.0",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-plotly.js": "^2.6.0"
+    "react-plotly.js": "^2.6.0",
+    "three": "^0.187.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

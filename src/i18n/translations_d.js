@@ -23,7 +23,7 @@ export const LOCALE_MAP = {
 
 export const translations = {
   en: {
-    appName: "Travel Maps",
+    appName: "Travel Mapping",
     tagline: "ROUTE LOG · KM · WORLD COVERAGE",
     login: "Log in",
     logout: "Log out",

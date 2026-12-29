@@ -1,10 +1,14 @@
-import { useState, useRef } from "react";
-import { Share2, Download, Image as ImageIcon } from "lucide-react";
+import { useState, useRef, lazy, Suspense } from "react";
+import { Share2, Download, Image as ImageIcon, Video } from "lucide-react";
 import { COUNTRY_MAP, CONTINENTS, tripKm, flagUrl, TOTAL_COUNTRIES } from "./data.js";
 import { visitedCapitals } from "./capitals.js";
 import { bt } from "./badgeStrings.js";
 import { track } from "./analytics.js";
 import { useLanguage } from "./i18n/LanguageContext.jsx";
+
+// Tarjeta 3D animada (globo + rutas): se carga solo cuando hace falta, para no
+// meter Three.js en el paquete principal de la app.
+const ShareCard3D = lazy(() => import("./ShareCard3D.jsx"));
 
 // Colores de la propia tarjeta generada (imagen): se queda con su estilo oscuro de marca
 // siempre, para que se vea igual la compartas desde el tema claro o el oscuro de la app.
@@ -122,6 +126,9 @@ export default function ShareCard({ trips, theme, dark = true, unit = "km" }) {
   const [end, setEnd] = useState("");
   const [imgUrl, setImgUrl] = useState(null);
   const [generating, setGenerating] = useState(false);
+  // "png" = tarjeta estática de siempre (por defecto) · "video" = tarjeta animada con globo 3D (Reel)
+  const [cardMode, setCardMode] = useState("png");
+  const [videoCard, setVideoCard] = useState(null);
   const canvasRef = useRef(null);
 
   const filtered = trips.filter(t => {
@@ -146,7 +153,16 @@ export default function ShareCard({ trips, theme, dark = true, unit = "km" }) {
     return filtered;
   }
 
-  async function generate(kind = "dates") {
+  function generate(kind = "dates") {
+    if (cardMode === "video") {
+      setVideoCard({ trips: pickTrips(kind), kind, key: Date.now() });
+      track("card3d_generated");
+      return;
+    }
+    return generatePng(kind);
+  }
+
+  async function generatePng(kind = "dates") {
     setGenerating(true);
     const cardTrips = pickTrips(kind);
     try {
@@ -450,6 +466,15 @@ export default function ShareCard({ trips, theme, dark = true, unit = "km" }) {
       <div style={{ fontFamily: "'IBM Plex Mono',monospace", fontSize: 12, letterSpacing: "0.1em", color: ui.brass, marginBottom: 12 }}>
         {t("shareSummary")}
       </div>
+      <div role="tablist" style={{ display: "flex", gap: 6, marginBottom: 14, background: ui.ink, border: `1px solid ${ui.inkLine}`, borderRadius: 12, padding: 4 }}>
+        {[["png", ImageIcon, "cardPngTab"], ["video", Video, "card3dTab"]].map(([m, Icon, key]) => (
+          <button key={m} role="tab" aria-selected={cardMode === m} onClick={() => setCardMode(m)}
+            style={{ flex: 1, display: "flex", alignItems: "center", justifyContent: "center", gap: 6, padding: "8px 10px", borderRadius: 9, border: "none", cursor: "pointer", fontSize: 12.5, fontWeight: 600,
+              background: cardMode === m ? ui.brass : "transparent", color: cardMode === m ? ui.ink : ui.textDim }}>
+            <Icon size={14} /> {t(key)}
+          </button>
+        ))}
+      </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginBottom: 14 }}>
         <div>
           <label style={{ fontSize: 10, color: ui.textDim, fontFamily: "'IBM Plex Mono',monospace" }}>{t("from")}</label>
@@ -482,7 +507,16 @@ export default function ShareCard({ trips, theme, dark = true, unit = "km" }) {
 
       <canvas ref={canvasRef} style={{ display: "none" }} />
 
-      {imgUrl && (
+      {cardMode === "video" && !videoCard && (
+        <div style={{ fontSize: 11, color: ui.textDim, marginBottom: 6 }}>{t("card3dHint")}</div>
+      )}
+      {cardMode === "video" && videoCard && (
+        <Suspense fallback={<div style={{ fontSize: 12, color: ui.textDim, textAlign: "center", padding: 24 }}>{t("card3dLoading")}</div>}>
+          <ShareCard3D key={videoCard.key} trips={videoCard.trips} kind={videoCard.kind} unit={unit} ui={ui} />
+        </Suspense>
+      )}
+
+      {cardMode === "png" && imgUrl && (
         <div>
           <img src={imgUrl} alt={t("tripSummaryAlt")} style={{ width: "100%", maxWidth: 280, borderRadius: 14, border: `1px solid ${ui.inkLine}`, display: "block", margin: "0 auto 14px" }} />
           <div style={{ display: "flex", gap: 10, justifyContent: "center" }}>
