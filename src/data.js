@@ -195,3 +195,14 @@ export async function computeTripKm(mode, resolvedStops) {
   }
   return Math.round(total);
 }
+
+// Translate a stored (Spanish) country name to the UI locale at display time.
+const _dn = {};
+export function countryLabel(name, locale) {
+  const c = COUNTRY_MAP[name];
+  if (!c || !c.iso || !locale || String(locale).toLowerCase().startsWith("es")) return name;
+  try {
+    _dn[locale] = _dn[locale] || new Intl.DisplayNames([locale], { type: "region" });
+    return _dn[locale].of(String(c.iso).toUpperCase()) || name;
+  } catch (e) { return name; }
+}
